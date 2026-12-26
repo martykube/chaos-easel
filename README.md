@@ -7,3 +7,7 @@ A 3D-printable desk stand for the chaotic jerk and Lorenz boards (100 × 70 mm).
 - Size 128 × 78 × 80 mm, about 82 cm³ of plastic. Prints flat on its base, no supports needed except under the posts' overhang (or print the panel separately).
 - Three M3 × 6 screws self-tap into the 2.6 mm post holes.
 - `easel.py` (CadQuery) writes `out/easel.stl` and `out/easel.step`; `render.py` makes the renders. Board dimensions and holes come from the KiCad files.
+
+## Licence
+
+Design: CERN-OHL-S-2.0. Render script: MIT. See [LICENSE.md](LICENSE.md).
