@@ -90,36 +90,85 @@ def hub():
     return cq.Workplane("XY").box(N * PITCH - 10, 18, 12, centered=(True, True, False)).translate((0, CAGE_D / 2 - 11, CAGE_H))
 
 
-HEAD_W = 150.0
+HEAD_W = 190.0
+HEAD_H = CAGE_H * 0.55
+LID_T, LIP = 3.0, 5.0
+PI_X, PSU_X = -48.0, 45.0            # Pi 5 on the left, the supply on the right
+FAN = 40.0                           # 40 x 40 x 10 mm 5 V fans (Noctua NF-A4x10 5V class)
+BOSS = [(sx * (HEAD_W / 2 - WALL - 4), sy * (CAGE_D / 2 - WALL - 4)) for sx in (-1, 1) for sy in (-1, 1)]
+
+
+def grille(wp_z, cx, cy, d=FAN - 2):
+    """A round fan grille: three rings cut out, four spokes left, the fan's four M3 holes (32 mm square)."""
+    g = None
+    for r in (5.0, 10.0, 15.0):
+        ring = (cq.Workplane("XY").workplane(offset=wp_z).center(cx, cy).circle(min(r + 3.5, d / 2)).circle(r)
+                .extrude(LID_T + 2))
+        g = ring if g is None else g.union(ring)
+    spokes = (cq.Workplane("XY").workplane(offset=wp_z).center(cx, cy).rect(d, 2.4).extrude(LID_T + 2)
+              .union(cq.Workplane("XY").workplane(offset=wp_z).center(cx, cy).rect(2.4, d).extrude(LID_T + 2)))
+    g = g.cut(spokes)
+    for dx in (-16, 16):
+        for dy in (-16, 16):
+            g = g.union(cq.Workplane("XY").workplane(offset=wp_z).center(cx + dx, cy + dy).circle(1.7).extrude(LID_T + 2))
+    return g
 
 
 def head():
-    """Head unit: Pi 5 (85 x 56 mm) in a vented bay up front, the 5 V 15 A supply (LRS-75-5, 99 x 82 x 30 mm)
-    behind it, an IEC inlet and a switch at the back, a front panel with a power LED and the Pi's ports exposed."""
-    h = CAGE_H * 0.55
+    """Head unit: Pi 5 on an NVMe base on the left, the 5 V 15 A supply (LRS-75-5, 99 x 82 x 30 mm) on the right,
+    an IEC inlet and switch at the back by the supply. Air comes in through the side vents and leaves through
+    two 40 mm fans: one in the lid over the Pi, one in the back wall behind it."""
+    h = HEAD_H
     shell = cq.Workplane("XY").box(HEAD_W, CAGE_D, h, centered=(True, True, False))
     shell = shell.cut(cq.Workplane("XY").box(HEAD_W - 2 * WALL, CAGE_D - 2 * WALL, h - FLOOR, centered=(True, True, False))
                       .translate((0, 0, FLOOR)))
-    # vents in the sides
-    for k in range(6):
-        z = 15 + k * 8
-        shell = shell.cut(cq.Workplane("XY").box(HEAD_W + 2, 50, 3.5).translate((0, -10, z)))
-    # front window for the Pi's ports, and a round power-LED hole
-    shell = shell.cut(cq.Workplane("XY").box(60, 10, 22).translate((-25, -CAGE_D / 2, FLOOR + 28)))
-    shell = shell.cut(cq.Workplane("XZ").workplane(offset=CAGE_D / 2).center(45, h - 14).circle(3).extrude(10))
-    # back: IEC inlet and switch
-    shell = shell.cut(cq.Workplane("XY").box(28, 10, 20).translate((-35, CAGE_D / 2, FLOOR + 16)))
-    shell = shell.cut(cq.Workplane("XY").box(13, 10, 19).translate((5, CAGE_D / 2, FLOOR + 16)))
-    lid = (cq.Workplane("XY").box(HEAD_W, CAGE_D, 3, centered=(True, True, False)).translate((0, 0, h))
-           .cut(cq.Workplane("XY").workplane(offset=h + 3).text("CHAOS HEAD", 10, -0.8, kind="bold")))
-    label = (cq.Workplane("XZ").workplane(offset=CAGE_D / 2 + 0.01).center(-10, h - 14)
+    # corner bosses for the lid screws (M3 self-tapping, 2.6 mm holes)
+    for bx, by in BOSS:
+        shell = shell.union(cq.Workplane("XY").center(bx, by).circle(4.5).extrude(h - LIP - 0.5)
+                            .cut(cq.Workplane("XY").center(bx, by).circle(1.3).extrude(h)))
+    # intake vents in the left side (by the Pi) and the right side (by the supply)
+    for k in range(5):
+        z = 14 + k * 8
+        shell = shell.cut(cq.Workplane("XY").box(HEAD_W + 2, 60, 3.5).translate((0, -5, z)))
+    # front: the Pi's USB/Ethernet window and a power LED
+    shell = shell.cut(cq.Workplane("XY").box(60, 10, 22).translate((PI_X, -CAGE_D / 2, FLOOR + 28)))
+    shell = shell.cut(cq.Workplane("XZ").workplane(offset=CAGE_D / 2).center(PSU_X + 25, h - 14).circle(3).extrude(10))
+    # back: the exhaust fan behind the Pi, the IEC inlet and switch by the supply
+    back = cq.Workplane("XZ").workplane(offset=-CAGE_D / 2 - 1)
+    shell = shell.cut(grille(0, 0, 0).rotate((0, 0, 0), (1, 0, 0), 90)
+                      .translate((PI_X, CAGE_D / 2 + 1, FLOOR + 6 + FAN / 2)))
+    shell = shell.cut(cq.Workplane("XY").box(28, 10, 20).translate((PSU_X + 15, CAGE_D / 2, FLOOR + 40)))
+    shell = shell.cut(cq.Workplane("XY").box(13, 10, 19).translate((PSU_X - 18, CAGE_D / 2, FLOOR + 40)))
+    label = (cq.Workplane("XZ").workplane(offset=CAGE_D / 2 + 0.01).center(-15, h - 14)
              .text("NOT TO BE USED FOR NAVIGATION", 4.5, -0.8, kind="bold"))
     shell = shell.cut(label)
     # Pi 5 on an M.2 NVMe base board (2280 SSD): the stack is about 30 mm tall
-    pi = (cq.Workplane("XY").box(85, 56, 18, centered=(True, True, False)).translate((-25, -CAGE_D / 2 + 34, FLOOR + 16))
-          .union(cq.Workplane("XY").box(85, 56, 8, centered=(True, True, False)).translate((-25, -CAGE_D / 2 + 34, FLOOR + 6))))
-    psu = cq.Workplane("XY").box(99, 30, 82 * 0 + 30, centered=(True, True, False)).translate((0, CAGE_D / 2 - 25, FLOOR))
-    return shell.union(lid), pi, psu
+    pi = (cq.Workplane("XY").box(85, 56, 18, centered=(True, True, False)).translate((PI_X, -CAGE_D / 2 + 34, FLOOR + 16))
+          .union(cq.Workplane("XY").box(85, 56, 8, centered=(True, True, False)).translate((PI_X, -CAGE_D / 2 + 34, FLOOR + 6))))
+    psu = cq.Workplane("XY").box(82, 99, 30, centered=(True, True, False)).translate((PSU_X, 0, FLOOR))
+    fan_top = cq.Workplane("XY").box(FAN, FAN, 10, centered=(True, True, False)).translate((PI_X, -CAGE_D / 2 + 34, h - LIP - 10.5))
+    fan_back = cq.Workplane("XY").box(FAN, 10, FAN, centered=(True, True, False)).translate((PI_X, CAGE_D / 2 - WALL - 5.5, FLOOR + 6))
+    return shell, lid(), pi, psu, fan_top.union(fan_back)
+
+
+def lid():
+    """A separate lid: a 3 mm plate with a lip that drops inside the walls, four M3 screws into the corner
+    bosses, and a fan grille over the Pi. Prints upside down, no supports."""
+    h = HEAD_H
+    plate = cq.Workplane("XY").box(HEAD_W, CAGE_D, LID_T, centered=(True, True, False)).translate((0, 0, h))
+    plate = plate.edges("|Z").fillet(3)
+    gap = 0.3
+    lip = (cq.Workplane("XY").box(HEAD_W - 2 * WALL - 2 * gap, CAGE_D - 2 * WALL - 2 * gap, LIP, centered=(True, True, False))
+           .cut(cq.Workplane("XY").box(HEAD_W - 2 * WALL - 2 * gap - 3, CAGE_D - 2 * WALL - 2 * gap - 3, LIP, centered=(True, True, False)))
+           .translate((0, 0, h - LIP)))
+    lid = plate.union(lip)
+    for bx, by in BOSS:
+        lid = lid.cut(cq.Workplane("XY").center(bx, by).circle(4.8).extrude(h)
+                      .translate((0, 0, 0)).intersect(cq.Workplane("XY").box(HEAD_W, CAGE_D, LIP, centered=(True, True, False)).translate((0, 0, h - LIP))))
+        lid = lid.cut(cq.Workplane("XY").center(bx, by).circle(1.7).extrude(h + LID_T + 1))
+    lid = lid.cut(grille(h - 1, PI_X, -CAGE_D / 2 + 34))
+    lid = lid.cut(cq.Workplane("XY").workplane(offset=h + LID_T).center(PSU_X, 0).text("CHAOS HEAD", 10, -0.8, kind="bold"))
+    return lid
 
 
 if __name__ == "__main__":
@@ -127,11 +176,12 @@ if __name__ == "__main__":
     c = cage()
     cq.exporters.export(c, "out/cage.stl", tolerance=0.1, angularTolerance=0.2)
     b, p, u = boards()
-    sh, pi, psu = head()
+    sh, ld, pi, psu, fans = head()
     hb = hub()
     # assembly: head unit on the left, then three cages
     hx = -(HEAD_W / 2 + 1.5 * CAGE_W)
-    parts = {"head": sh.translate((hx, 0, 0)), "pi": pi.translate((hx, 0, 0)), "psu": psu.translate((hx, 0, 0))}
+    parts = {"head": sh.translate((hx, 0, 0)), "lid": ld.translate((hx, 0, 0)), "pi": pi.translate((hx, 0, 0)),
+             "psu": psu.translate((hx, 0, 0)), "fan": fans.translate((hx, 0, 0))}
     for k in range(3):
         dx = (k - 1) * CAGE_W
         for name, s in (("cage", c), ("board", b), ("pico", p), ("usb", u), ("hub", hb)):
@@ -139,6 +189,10 @@ if __name__ == "__main__":
     for name, s in parts.items():
         cq.exporters.export(s, f"out/asm_{name}.stl", tolerance=0.1, angularTolerance=0.2)
     cq.exporters.export(sh, "out/head.stl", tolerance=0.1, angularTolerance=0.2)
+    cq.exporters.export(ld, "out/lid.stl", tolerance=0.1, angularTolerance=0.2)
+    # the head unit alone, lid lifted, for an exploded render
+    for name, s_ in (("head", sh), ("lid", ld.translate((0, 0, 45))), ("pi", pi), ("psu", psu), ("fan", fans)):
+        cq.exporters.export(s_, f"out/exp_{name}.stl", tolerance=0.1, angularTolerance=0.2)
     bb = c.val().BoundingBox()
     print(f"cage {bb.xlen:.0f} x {bb.ylen:.0f} x {bb.zlen:.0f} mm, {c.val().Volume() / 1000:.0f} cm^3; "
           f"rack of 3 + head: {3 * CAGE_W + HEAD_W:.0f} mm wide")

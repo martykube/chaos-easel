@@ -8,7 +8,10 @@ A plug-and-play home for the whole line of chaos boards, V1 and V2: one power co
 ## What's in it
 
 - **Card cages, 8 slots each** (168 × 110 × 117 mm, about 290 cm³ of plastic, fits a 220 mm print bed). Boards drop in on their long edge, Pico end up, into front and back guide slots. Cages bolt together side by side: three of them hold 24 boards. Each cage has a USB hub strip and a cable comb on its top bar, so each board gets one short cable.
-- **The head unit**: a Raspberry Pi 5 on an M.2 NVMe base (2280 SSD, 2–4 TB), a 5 V 15 A supply (Mean Well LRS-75-5 class), an IEC power inlet and a switch at the back, the Pi's ports and a power LED at the front.
+- **The head unit** (190 × 110 × 67 mm): a Raspberry Pi 5 on an M.2 NVMe base (2280 SSD, 2–4 TB) on the left, a 5 V 15 A supply (Mean Well LRS-75-5 class, 99 × 82 × 30 mm) on the right, an IEC power inlet and a switch at the back, the Pi's ports and a power LED at the front.
+- **Lid and fans**: the lid is a separate part (prints upside down, no supports) with a lip that drops inside the walls and four M3 screws into corner bosses. Air comes in through the side vents and leaves through two 40 mm 5 V fans (Noctua NF-A4x10 5V class): one in the lid over the Pi, one in the back wall behind it.
+
+<p align="center"><img src="out/head-exploded.png" width="48%"> <img src="out/head-closed.png" width="48%"></p>
 - **Power**: every board makes its own analog rails from USB 5 V (the jerk board a −3.9 V charge pump, the Lorenz board an isolated ±12 V module), so the rack distributes only 5 V and USB. Budget about 0.25 A per board: 24 boards take about 6 A, the Pi 5 up to 5 A.
 - **Data**: 24 Picos streaming 3 channels at 100 kS/s is about 14 MB/s, within USB 2.0 when spread over two powered hubs on the Pi 5's two USB 3 ports. To check against the firmware's actual rate.
 

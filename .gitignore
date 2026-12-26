@@ -1,3 +1,4 @@
 .venv/
 __pycache__/
 rack/out/asm_*.stl
+rack/out/exp_*.stl
