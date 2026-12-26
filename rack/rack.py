@@ -115,8 +115,9 @@ def grille(wp_z, cx, cy, d=FAN - 2):
 
 
 def head():
-    """Head unit: Pi 5 on an NVMe base on the left, the 5 V 15 A supply (LRS-75-5, 99 x 82 x 30 mm) on the right,
-    an IEC inlet and switch at the back by the supply. Air comes in through the side vents and leaves through
+    """Head unit: Pi 5 on an NVMe base on the left, a 12 V -> 5 V 15 A step-down converter on the right. No mains
+    inside: power comes from a listed external 12 V brick into a 4-pin DIN jack at the back, through a blade
+    fuse and a DC switch. Air comes in through the side vents and leaves through
     two 40 mm fans: one in the lid over the Pi, one in the back wall behind it."""
     h = HEAD_H
     shell = cq.Workplane("XY").box(HEAD_W, CAGE_D, h, centered=(True, True, False))
@@ -132,12 +133,12 @@ def head():
         shell = shell.cut(cq.Workplane("XY").box(HEAD_W + 2, 60, 3.5).translate((0, -5, z)))
     # front: the Pi's USB/Ethernet window and a power LED
     shell = shell.cut(cq.Workplane("XY").box(60, 10, 22).translate((PI_X, -CAGE_D / 2, FLOOR + 28)))
-    shell = shell.cut(cq.Workplane("XZ").workplane(offset=CAGE_D / 2).center(PSU_X + 25, h - 14).circle(3).extrude(10))
-    # back: the exhaust fan behind the Pi, the IEC inlet and switch by the supply
+    shell = shell.cut(cq.Workplane("XZ").workplane(offset=CAGE_D / 2 + 1).center(PSU_X + 25, h - 14).circle(3).extrude(-(WALL + 2)))
+    # back: the exhaust fan behind the Pi; the 12 V DIN jack (16 mm hole) and the DC switch by the converter
     back = cq.Workplane("XZ").workplane(offset=-CAGE_D / 2 - 1)
     shell = shell.cut(grille(0, 0, 0).rotate((0, 0, 0), (1, 0, 0), 90)
                       .translate((PI_X, CAGE_D / 2 + 1, FLOOR + 6 + FAN / 2)))
-    shell = shell.cut(cq.Workplane("XY").box(28, 10, 20).translate((PSU_X + 15, CAGE_D / 2, FLOOR + 40)))
+    shell = shell.cut(cq.Workplane("XZ").workplane(offset=-CAGE_D / 2 - 1).center(PSU_X + 15, FLOOR + 40).circle(8).extrude(WALL + 2))
     shell = shell.cut(cq.Workplane("XY").box(13, 10, 19).translate((PSU_X - 18, CAGE_D / 2, FLOOR + 40)))
     label = (cq.Workplane("XZ").workplane(offset=CAGE_D / 2 + 0.01).center(-15, h - 14)
              .text("NOT TO BE USED FOR NAVIGATION", 4.5, -0.8, kind="bold"))
@@ -145,7 +146,9 @@ def head():
     # Pi 5 on an M.2 NVMe base board (2280 SSD): the stack is about 30 mm tall
     pi = (cq.Workplane("XY").box(85, 56, 18, centered=(True, True, False)).translate((PI_X, -CAGE_D / 2 + 34, FLOOR + 16))
           .union(cq.Workplane("XY").box(85, 56, 8, centered=(True, True, False)).translate((PI_X, -CAGE_D / 2 + 34, FLOOR + 6))))
-    psu = cq.Workplane("XY").box(82, 99, 30, centered=(True, True, False)).translate((PSU_X, 0, FLOOR))
+    # 12 V -> 5 V 15 A step-down module (about 75 x 50 x 25 mm) and an inline ATO fuse holder
+    psu = (cq.Workplane("XY").box(75, 50, 25, centered=(True, True, False)).translate((PSU_X, -10, FLOOR))
+           .union(cq.Workplane("XY").box(12, 30, 10, centered=(True, True, False)).translate((PSU_X + 15, CAGE_D / 2 - 30, FLOOR))))
     fan_top = cq.Workplane("XY").box(FAN, FAN, 10, centered=(True, True, False)).translate((PI_X, -CAGE_D / 2 + 34, h - LIP - 10.5))
     fan_back = cq.Workplane("XY").box(FAN, 10, FAN, centered=(True, True, False)).translate((PI_X, CAGE_D / 2 - WALL - 5.5, FLOOR + 6))
     return shell, lid(), pi, psu, fan_top.union(fan_back)
