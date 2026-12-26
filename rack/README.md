@@ -5,6 +5,8 @@ A plug-and-play home for the whole line of chaos boards, V1 and V2: one power co
 <p align="center"><img src="out/rack-closeup.png" width="80%"></p>
 <p align="center"><img src="out/rack-front.png" width="80%"></p>
 
+**See it in 3D:** [the whole rack](out/rack-assembly.stl) and [one cage](out/cage.stl) open in GitHub's 3D viewer (drag to spin, works on a phone). Locally, colored models: `f3d rack/out/rack.glb` or `f3d rack/out/head.glb` (lid lifted); `prusa-slicer rack/out/cage.stl` shows how a part prints.
+
 ## What's in it
 
 - **Card cages, 8 slots each** (168 × 110 × 117 mm, about 290 cm³ of plastic, fits a 220 mm print bed). Boards drop in on their long edge, Pico end up, into front and back guide slots. Cages bolt together side by side: three of them hold 24 boards. Each cage has a USB hub strip and a cable comb on its top bar, so each board gets one short cable.
@@ -40,4 +42,4 @@ The rack fixes what every board, V1 or V2, has to keep: 100 × 70 mm, 1.6 mm thi
 
 ## Files
 
-`rack.py` (CadQuery) writes the cage, the head unit and the assembly to `out/`; `render_rack.py` makes the renders. A concept: nothing here is printed or tested yet.
+`rack.py` (CadQuery) writes the cage, the head unit and the assembly to `out/`; `render_rack.py` makes the renders; `export_models.py` writes the colored GLB models and the one-file assembly STL. A concept: nothing here is printed or tested yet.
